@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>需求規格說明書｜發包案件基本資料 API 介接與自動歸類</title>
+  <style>
+    :root {
+      --primary-green: #1e5631;
+      --secondary-green: #2e7d32;
+      --light-green: #e8f5e9;
+      --bg-gray: #f4f6f8;
+      --card-bg: #ffffff;
+      --text-main: #222222;
+      --border-color: #d9dee4;
+      --warn-bg: #fff8e1;
+      --warn-border: #ffe082;
+      --warn-text: #8d6e00;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft JhengHei", "微軟正黑體", Arial, sans-serif;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding-bottom: 50px;
+    }
+
+    header.top-bar {
+      background: linear-gradient(135deg, var(--primary-green), var(--secondary-green));
+      color: #ffffff;
+      padding: 20px 32px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    header.top-bar .org-name { font-size: 13px; opacity: 0.9; margin-bottom: 4px; }
+    header.top-bar h1 { font-size: 21px; font-weight: 700; }
+    header.top-bar .meta-info { margin-top: 6px; font-size: 13px; opacity: 0.9; display: flex; gap: 20px; flex-wrap: wrap; }
+
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 2px solid var(--primary-green); }
+    .nav-tab {
+      padding: 10px 20px;
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 6px 6px 0 0;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab.active { background: var(--primary-green); color: #ffffff; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      font-size: 17px;
+      color: var(--primary-green);
+      border-left: 4px solid var(--primary-green);
+      padding-left: 10px;
+      margin-bottom: 12px;
+    }
+
+    ul, ol { padding-left: 22px; margin-bottom: 10px; }
+    li { margin-bottom: 6px; }
+
+    code {
+      background-color: #f1f5f9;
+      color: #b91c1c;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { border: 1px solid var(--border-color); padding: 8px 12px; text-align: left; vertical-align: middle; }
+    th { background-color: var(--light-green); color: var(--primary-green); font-weight: 700; text-align: center; }
+    td.center, th.center { text-align: center; }
+    tr:nth-child(even) td { background-color: #fafbfc; }
+
+    .note-badge {
+      display: inline-block;
+      background-color: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    /* 精簡版 UI 畫面原型樣式 */
+    .ui-frame {
+      border: 2px solid #94a3b8;
+      border-radius: 6px;
+      background: #ffffff;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .ui-header {
+      background: #2b5434;
+      color: #fff;
+      padding: 10px 18px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ui-body { padding: 20px; background: #f8fafc; }
+
+    .ui-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .ui-box-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e5631;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .btn-sync {
+      background-color: #1e5631;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sync:hover { background-color: #154024; }
+    .btn-sync:disabled { background-color: #94a3b8; cursor: not-allowed; }
+
+    .summary-bar {
+      background: #f1f5f9;
+      padding: 10px 14px;
+      border-radius: 4px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .tag-err {
+      background: #ffebee;
+      color: #c62828;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    @media print {
+      .nav-tabs { display: none; }
+      .tab-panel { display: block !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="org-name">農業部林業及自然保育署｜治理工程管考系統</div>
+    <h1>需求規格說明書：發包案件基本資料 API 介接與自動歸類</h1>
+    <div class="meta-info">
+      <span>模組範圍：發包案件資料匯入機制</span>
+      <span>介接端點：https://fm.jknow.com.tw/forest/json/ApprovedWork.json</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('spec', this)">一、系統需求規格說明</button>
+      <button class="nav-tab" onclick="switchTab('ui', this)">二、手動即時同步與 Log 畫面規劃</button>
+    </div>
+
+    <!-- ==========================================
+         頁籤一：系統需求規格說明
+         ========================================== -->
+    <div id="tab-spec" class="tab-panel active">
+
+      <div class="card">
+        <h2>一、需求目標</h2>
+        <p>建立外部 JSON API 介接機制，自動取得核定發包案件資料，並依據「列管序號」編碼規則直接完成「年度」與「計畫別（分支計畫）」歸類寫入資料庫。</p>
+      </div>
+
+      <div class="card">
+        <h2>二、資料來源與同步機制</h2>
+        <ul>
+          <li><strong>介接端點</strong>：<code>https://fm.jknow.com.tw/forest/json/ApprovedWork.json</code>（HTTP GET，回傳 JSON 陣列）。</li>
+          <li><strong>同步方式</strong>：
+            <ul>
+              <li><strong>排程自動同步</strong>：每日定時呼叫 API 擷取最新資料（排程時間：每日凌晨 02:00）。</li>
+              <li><strong>手動即時同步</strong>：於匯入機制頁面配置「立即同步 API 資料」按鈕，供管理者手動觸發介接。</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>三、欄位對應與基礎檢核（Mapping）</h2>
+        <p>JSON 回傳之欄位結構與匯入範本一致，系統解析後依下表進行檢核並寫入資料庫：</p>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 60px;">序號</th>
+              <th style="width: 150px;">JSON 欄位名稱</th>
+              <th style="width: 70px;">必填</th>
+              <th style="width: 90px;">資料型別</th>
+              <th>檢核與寫入規則</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="center">1</td>
+              <td><strong>列管序號</strong></td>
+              <td class="center">是</td>
+              <td class="center">字串</td>
+              <td><strong>唯一鍵值（PK）</strong>，作為重複比對及自動解析「年度、計畫別」之依據。</td>
+            </tr>
+            <tr>
+              <td class="center">2</td>
+              <td><strong>工程名稱</strong></td>
+              <td class="center">是</td>
+              <td class="center">字串</td>
+              <td>不可為空值，寫入案件基本資料之工程名稱欄位。</td>
+            </tr>
+            <tr>
+              <td class="center">3</td>
+              <td><strong>執行機關</strong></td>
+              <td class="center">是</td>
+              <td class="center">字串</td>
+              <td>須符合系統預設機關清單（署本部、宜蘭/新竹/臺中/南投/嘉義/屏東/臺東/花蓮分署、阿里山林鐵及文資處）。</td>
+            </tr>
+            <tr>
+              <td class="center">4</td>
+              <td><strong>執行單位</strong></td>
+              <td class="center">是</td>
+              <td class="center">字串</td>
+              <td>須符合系統預設科室清單（集水區治理科、森林育樂科、鐵路維護科、車輛養護科、秘書室事務科、綜合企劃科、鐵路服務科、安全管理科、秘書室）。</td>
+            </tr>
+            <tr>
+              <td class="center">5</td>
+              <td><strong>標案類型</strong></td>
+              <td class="center">是</td>
+              <td class="center">字串</td>
+              <td>須符合系統預設類型清單（一般工程案(治理)、一般工程案(育樂)、統包工程案、建築修繕案、規劃調查及監測、開口工程案、財物採購案）。</td>
+            </tr>
+            <tr>
+              <td class="center">6</td>
+              <td><strong>預算經費(元)</strong></td>
+              <td class="center">是</td>
+              <td class="center">數值</td>
+              <td>須為大於或等於 0 之數值。</td>
+            </tr>
+            <tr>
+              <td class="center">7</td>
+              <td><strong>增辦案預算(元)</strong></td>
+              <td class="center">否</td>
+              <td class="center">數值</td>
+              <td>若為空值（<code>null</code>）預設帶入 <code>0</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>四、「年度」與「計畫別」自動解析規則</h2>
+        <p>系統於 API 寫入資料時，透過正規表示式 <code>^(\d{3})(\d{2})([^\d]+)(\d{2,3})$</code> 拆解「列管序號」完成案件歸類（例如：<code>11508SA001</code> &rarr; 年度 <code>115</code>、單位碼 <code>08</code>、計畫代碼 <code>SA</code>、流水號 <code>001</code>）：</p>
+        <ul>
+          <li><strong>年度判定</strong>：擷取列管序號之<strong>前 3 碼數字</strong>（如 <code>115</code> 代表 115 年度），對應寫入系統「年度」欄位。</li>
+          <li><strong>忽略欄位</strong>：第 4～5 碼（單位碼）及末 2～3 碼（流水號）於歸類解析時略過不處理。</li>
+          <li><strong>計畫別（分支計畫）判定</strong>：擷取第 6 碼起之<strong>非數字字串（英文字母或中文字，含括號）</strong>作為計畫代碼，依下表自動對應寫入系統之「分支計畫」欄位：</li>
+        </ul>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 60px;">序號</th>
+              <th style="width: 160px;">列管序號計畫代碼</th>
+              <th>對應系統分支計畫名稱</th>
+              <th style="width: 160px;">範例列管序號</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">1</td><td class="center"><code>SA</code></td><td>國有林整體治山防災及林道維護</td><td class="center"><code>11508SA001</code></td></tr>
+            <tr><td class="center">2</td><td class="center"><code>RM</code></td><td>國有林整體治山防災及林道維護</td><td class="center"><code>11508RM001</code></td></tr>
+            <tr><td class="center">3</td><td class="center"><code>SD</code></td><td>國有林大規模崩塌防災治理計畫</td><td class="center"><code>11504SD001</code></td></tr>
+            <tr><td class="center">4</td><td class="center"><code>EN</code></td><td>以自然為本推動國土生態綠網行動計畫</td><td class="center"><code>11508EN11</code></td></tr>
+            <tr><td class="center">5</td><td class="center"><code>FC</code></td><td>因應氣候變遷縣市管河川及排水整體改善計畫</td><td class="center"><code>11504FC001</code></td></tr>
+            <tr><td class="center">6</td><td class="center"><code>DN</code></td><td>丹娜絲颱風及七二八豪雨災後復原重建計畫</td><td class="center"><code>11504DN001</code></td></tr>
+            <tr><td class="center">7</td><td class="center"><code>MA</code></td><td>花蓮馬太鞍溪堰塞湖災後復原重建特別預算</td><td class="center"><code>11508MA001</code></td></tr>
+            <tr><td class="center">8</td><td class="center"><code>育樂</code></td><td>森林永續經營及產業振興計畫</td><td class="center"><code>11308育樂05</code></td></tr>
+            <tr><td class="center">9</td><td class="center"><code>步道</code></td><td>森林永續經營及產業振興計畫</td><td class="center"><code>11408步道01</code></td></tr>
+            <tr><td class="center">10</td><td class="center"><code>山屋</code></td><td>森林永續經營及產業振興計畫</td><td class="center"><code>11002山屋001</code></td></tr>
+            <tr><td class="center">11</td><td class="center"><code>平森</code></td><td>森林永續經營及產業振興計畫</td><td class="center"><code>11507平森01</code></td></tr>
+            <tr><td class="center">12</td><td class="center"><code>林業</code></td><td>林業文化資源保存與整體再發展計畫</td><td class="center"><code>11201林業002</code></td></tr>
+            <tr><td class="center">13</td><td class="center"><code>基金</code></td><td>林務發展及造林基金</td><td class="center"><code>11408基金01</code></td></tr>
+            <tr><td class="center">14</td><td class="center"><code>基金(代)</code></td><td>林務發展及造林基金</td><td class="center"><code>11408基金(代)01</code></td></tr>
+            <tr><td class="center">15</td><td class="center"><code>阿里山</code></td><td>大阿里山軸帶百年躍升建設計畫</td><td class="center"><code>11509阿里山001</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>五、重複與異常資料處理</h2>
+        <ul>
+          <li><strong>重複資料過濾</strong>：寫入前以 <strong>「列管序號」</strong> 比對資料庫既有案件：
+            <ul>
+              <li><strong>無重複序號</strong>：執行新增（Insert），寫入基本資料及解析出之「年度」與「分支計畫」。</li>
+              <li><strong>已存在序號</strong>：略過不重複新增（Skip），並記錄於同步日誌。<span class="note-badge">備註：此處理方式需與 PG 確認，是否維持略過或改為更新資料</span></li>
+            </ul>
+          </li>
+          <li><strong>異常資料處理（略過與補匯機制）</strong>：
+            <ol>
+              <li>若單筆資料缺少必填欄位、代碼不在允許清單內，或「列管序號」格式不符 / 出現未定義之計畫代碼，系統<strong>直接略過（Skip）該筆資料不寫入資料庫</strong>，其餘正常資料照常執行匯入，不中斷整批作業。</li>
+              <li>被略過之資料視同「尚未匯入」，待源頭系統修正資料或本系統補建對應規則後，於<strong>下次每日排程更新或管理者點擊「立即同步 API 資料」按鈕重新執行時，若檢核符合規定即可自動重新寫入</strong>。</li>
+              <li>系統須於同步日誌中記錄略過筆數之「列管序號」、「工程名稱」及「失敗原因」，並於手動同步結果畫面提示異常明細供查核。<span class="note-badge">備註：待與 PG 討論</span></li>
+            </ol>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>六、驗收標準</h2>
+        <ol>
+          <li>系統能正常連線至 <code>ApprovedWork.json</code> 並解析上述 7 項欄位，正確執行必填與代碼有效性檢核。</li>
+          <li>系統能正確解析「列管序號」之前三碼年度與中間計畫代碼（含英文、中文及 <code>基金(代)</code> 等特殊字元），自動歸類至對應的年度與分支計畫。</li>
+          <li>執行 API 同步時，能正確過濾重複之「列管序號」，不產生重複案件。</li>
+          <li>遇到格式不符或檢核異常之資料時，系統能直接略過（Skip）並記錄日誌；待資料修正後透過「每日排程」或「手動同步按鈕」重新執行時，能正常補匯入資料庫。</li>
+        </ol>
+      </div>
+
+    </div>
+
+    <!-- ==========================================
+         頁籤二：手動即時同步與 Log 畫面規劃（精簡版）
+         ========================================== -->
+    <div id="tab-ui" class="tab-panel">
+
+      <div class="card">
+        <h2>一、功能設計重點</h2>
+        <ul>
+          <li><strong>手動即時同步</strong>：於匯入頁面提供「立即同步 API 資料」按鈕，點擊後即時向 <code>ApprovedWork.json</code> 擷取資料並寫入資料庫（按鈕執行期間鎖定防連點）。</li>
+          <li><strong>同步結果與異常 Log 顯示</strong>：同步完成後於同頁面顯示<strong>新增成功、重複略過、異常失敗</strong>筆數，並直接列出「異常失敗（Skip）」之明細列表與具體失敗原因，方便管理員查核後重新同步。</li>
+          <li><strong>標準化失敗原因類別</strong>（系統依檢核結果自動寫入對應原因）：
+            <ul>
+              <li><code>列管序號格式不符（無法解析年度或計畫代碼）</code></li>
+              <li><code>無法辨識計畫代碼：「{代碼}」</code></li>
+              <li><code>執行機關「{機關名稱}」不在系統預設清單內</code></li>
+              <li><code>執行單位「{單位名稱}」不在系統預設清單內</code></li>
+              <li><code>標案類型「{類型名稱}」不在系統預設清單內</code></li>
+              <li><code>必填欄位「{欄位名稱}」為空值或數值格式錯誤</code></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>二、畫面配置示意（可直接點擊按鈕測試互動）</h2>
+
+        <div class="ui-frame">
+          <div class="ui-header">
+            <span>發包案件基本資料 API 同步作業</span>
+            <span>排程設定：每日 02:00 自動執行</span>
+          </div>
+
+          <div class="ui-body">
+            <!-- 上半部：同步操作與結果摘要 -->
+            <div class="ui-box">
+              <div class="ui-box-title">&#9632; 同步作業執行</div>
+              <div style="margin-bottom: 14px;">
+                <button id="btnManualSync" class="btn-sync" onclick="simulateSync()">&#8635; 立即同步 API 資料</button>
+                <span id="syncHint" style="font-size: 13px; color: #64748b; margin-left: 10px;">
+                  資料來源：https://fm.jknow.com.tw/forest/json/ApprovedWork.json
+                </span>
+              </div>
+
+              <div class="summary-bar">
+                <span><strong>最近同步時間：</strong><span id="execTime">115/11/26 16:35:12</span>（手動）</span>
+                <span><strong>API 總筆數：</strong>125 筆</span>
+                <span style="color: #15803d;"><strong>新增成功：</strong>12 筆</span>
+                <span style="color: #b45309;"><strong>重複略過：</strong>110 筆</span>
+                <span style="color: #dc2626;"><strong>異常失敗：</strong>3 筆</span>
+              </div>
+            </div>
+
+            <!-- 下半部：異常失敗 Log 清單 -->
+            <div class="ui-box" style="margin-bottom: 0;">
+              <div class="ui-box-title">&#9632; 異常略過明細紀錄（Error Log）</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 55px;">序號</th>
+                    <th style="width: 145px;">同步時間</th>
+                    <th style="width: 130px;">列管序號</th>
+                    <th>工程名稱</th>
+                    <th style="width: 95px;">狀態</th>
+                    <th style="width: 280px;">失敗原因</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="center">1</td>
+                    <td class="center">115/11/26 16:35:12</td>
+                    <td class="center"><code>11508XX001</code></td>
+                    <td>太平山區外林道災害復建工程</td>
+                    <td class="center"><span class="tag-err">異常略過</span></td>
+                    <td>無法辨識計畫代碼：「XX」</td>
+                  </tr>
+                  <tr>
+                    <td class="center">2</td>
+                    <td class="center">115/11/26 16:35:12</td>
+                    <td class="center"><code>11504SA019</code></td>
+                    <td>阿里山事業區第12林班整治工程</td>
+                    <td class="center"><span class="tag-err">異常略過</span></td>
+                    <td>執行單位「林政科」不在系統預設清單內</td>
+                  </tr>
+                  <tr>
+                    <td class="center">3</td>
+                    <td class="center">115/11/26 16:35:12</td>
+                    <td class="center"><code>11502RM008</code></td>
+                    <td>大雪山林道邊坡穩定工程</td>
+                    <td class="center"><span class="tag-err">異常略過</span></td>
+                    <td>必填欄位「預算經費(元)」為空值或數值格式錯誤</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function simulateSync() {
+      if (!confirm('確定要立即從外部 API 同步發包案件資料嗎？')) return;
+      const btn = document.getElementById('btnManualSync');
+      const hint = document.getElementById('syncHint');
+      btn.disabled = true;
+      btn.innerHTML = '&#8987; 同步中...';
+      hint.innerText = '正在連線擷取資料...';
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = '&#8635; 立即同步 API 資料';
+        hint.innerText = '同步完成！';
+        const now = new Date();
+        const timeStr = `115/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+        document.getElementById('execTime').innerText = timeStr;
+        alert('API 同步完成！新增成功 12 筆，重複略過 110 筆，異常失敗 3 筆。');
+      }, 800);
+    }
+  </script>
+</body>
+</html>
